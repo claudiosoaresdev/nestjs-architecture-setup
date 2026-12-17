@@ -1,0 +1,30 @@
+// Prisma 7: a URL de conexão NÃO fica aqui — vem de `prisma.config.ts`
+// (migrate/seed) e do `PrismaService` (runtime, via driver adapter `pg`).
+//
+// O client é gerado em `src/generated/prisma` (fora do node_modules, ignorado
+// pelo git) em ESM com imports `.js`, o formato que o projeto (`"type":
+// "module"` + `nodenext`) exige.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Identidade base da aplicação (sujeito do JWT). Tabelas e colunas em
+/// snake_case no banco, camelCase no código.
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("users")
+}

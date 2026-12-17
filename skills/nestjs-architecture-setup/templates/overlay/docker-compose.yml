@@ -1,0 +1,117 @@
+# Infra local: Postgres e Redis de DESENVOLVIMENTO + Postgres e Redis de TESTE.
+#
+#   npm run docker:up      # sobe tudo (--wait), migra e semeia o banco de dev
+#   npm run test:e2e       # sobe só o que é de teste e roda os e2e
+#
+# O Compose lê o `.env` da raiz para interpolar as variáveis abaixo (portas,
+# usuário, senha) — a mesma fonte que a API usa. Portas presas a 127.0.0.1:
+# nada fica exposto na rede da máquina.
+#
+# Migração e seed rodam do HOST, pelos scripts do package.json (o Prisma CLI já
+# está instalado ali; um container só para isso seria mais uma imagem a baixar).
+name: __PROJECT_NAME__
+
+services:
+  # Banco de DESENVOLVIMENTO: volume nomeado, sobrevive a `docker compose down`.
+  # Para zerar: `docker compose down -v` (ou `npm run db:reset`, que só recria
+  # o schema e semeia de novo).
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-__DB_NAME__}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-__DB_NAME__}',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+
+  # Banco SÓ dos testes, separado do de dev: a suíte nunca apaga dado de quem
+  # desenvolve. Otimizado para velocidade, não para durabilidade:
+  #   - tmpfs: os dados vivem em RAM e somem com o container (são descartáveis);
+  #   - fsync/synchronous_commit/full_page_writes desligados: sem espera de disco;
+  #   - max_connections alto: cada arquivo de e2e roda em PARALELO com o próprio
+  #     banco (clonado de um template) e o próprio pool.
+  postgres-test:
+    image: postgres:17-alpine
+    command:
+      - postgres
+      - -c
+      - fsync=off
+      - -c
+      - synchronous_commit=off
+      - -c
+      - full_page_writes=off
+      - -c
+      - max_connections=300
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - '127.0.0.1:${POSTGRES_TEST_PORT:-5433}:5432'
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d postgres']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 2s
+    restart: unless-stopped
+
+  # Cache de desenvolvimento (`CACHE_PROVIDER=redis`). O default da API é cache
+  # em memória; este serviço existe para exercitar o adapter Redis localmente.
+  redis:
+    image: redis:8-alpine
+    command:
+      [
+        'redis-server',
+        '--appendonly',
+        'yes',
+        '--requirepass',
+        '${REDIS_PASSWORD:-local}',
+      ]
+    ports:
+      - '127.0.0.1:${REDIS_PORT:-6379}:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli -a ${REDIS_PASSWORD:-local} ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 3s
+    restart: unless-stopped
+
+  # Redis SÓ dos testes de integração do adapter: sem persistência, sem senha,
+  # em tmpfs.
+  redis-test:
+    image: redis:8-alpine
+    command: ['redis-server', '--save', '', '--appendonly', 'no']
+    ports:
+      - '127.0.0.1:${REDIS_TEST_PORT:-6380}:6379'
+    tmpfs:
+      - /data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 2s
+    restart: unless-stopped
+
+volumes:
+  pg_data:
+  redis_data:

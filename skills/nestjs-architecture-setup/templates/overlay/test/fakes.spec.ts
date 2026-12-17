@@ -1,0 +1,41 @@
+import { FakeEncrypter } from './cryptography/fake-encrypter.js';
+import { FakeHasher } from './cryptography/fake-hasher.js';
+import { FakeMailerRepository } from './mailer/fake-mailer-repository.js';
+import { InMemoryStorageRepository } from './storage/in-memory-storage-repository.js';
+
+// Os dublês também têm contrato: um fake quebrado deixa todo use case verde.
+describe('test doubles', () => {
+  it('FakeHasher hashes and compares', async () => {
+    const hasher = new FakeHasher();
+    const hash = await hasher.hash('x');
+
+    expect(await hasher.compare('x', hash)).toBe(true);
+    expect(await hasher.compare('y', hash)).toBe(false);
+  });
+
+  it('FakeEncrypter exposes the payload', async () => {
+    expect(await new FakeEncrypter().encrypt({ sub: '1' })).toBe('{"sub":"1"}');
+  });
+
+  it('FakeMailerRepository records sent mail', async () => {
+    const mailer = new FakeMailerRepository();
+    await mailer.send({ to: 'a@example.com', subject: 's', html: 'h' });
+
+    expect(mailer.sent).toHaveLength(1);
+  });
+
+  it('InMemoryStorageRepository stores, reads and deletes', async () => {
+    const storage = new InMemoryStorageRepository();
+    await storage.upload({
+      key: 'a.txt',
+      body: Buffer.from('a'),
+      contentType: 'text/plain',
+    });
+
+    expect(await storage.exists('a.txt')).toBe(true);
+    expect((await storage.download('a.txt'))?.toString()).toBe('a');
+
+    await storage.delete('a.txt');
+    expect(await storage.download('a.txt')).toBeNull();
+  });
+});
