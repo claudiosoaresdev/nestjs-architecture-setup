@@ -7,7 +7,8 @@ import { Entity } from './entity.js';
  * de domínio.
  *
  * O agregado só ACUMULA eventos. Quem despacha é o adapter de repositório,
- * DEPOIS de persistir (`DomainEvents.dispatchEventsForAggregate(id)`): despachar
+ * DEPOIS de persistir (no Prisma, `prisma.dispatchEventsAfterCommit(id)`, que
+ * dentro de um `UnitOfWork` espera o commit e descarta no rollback): despachar
  * antes do commit faria alguém reagir a um estado que não foi gravado.
  *
  * `clearEvents()` esvazia in-place: reatribuir o array deixaria uma referência

@@ -63,6 +63,21 @@ export class DomainEvents {
     }
   }
 
+  /**
+   * Descarta os pendentes do agregado sem despachar: a escrita que os
+   * anunciaria foi desfeita (rollback), então o fato não aconteceu.
+   */
+  public static discardEventsForAggregate(id: UniqueEntityID): void {
+    const aggregates = this.markedAggregates.filter((aggregate) =>
+      aggregate.id.equals(id),
+    );
+
+    for (const aggregate of aggregates) {
+      aggregate.clearEvents();
+      this.unmark(aggregate);
+    }
+  }
+
   public static clearHandlers(): void {
     this.handlersMap = {};
   }
@@ -76,11 +91,25 @@ export class DomainEvents {
       return;
     }
 
-    const handlers = this.handlersMap[event.constructor.name] ?? [];
+    const eventName = event.constructor.name;
+    const handlers = this.handlersMap[eventName] ?? [];
 
     for (const handler of handlers) {
-      void handler(event);
+      // Handler é fire-and-forget: erro síncrono ou rejeição não pode derrubar
+      // o processo nem impedir os próximos. Loga só o nome do evento — o
+      // payload e a mensagem do erro podem trazer e-mail ou token
+      try {
+        Promise.resolve(handler(event)).catch(() => {
+          this.reportFailure(eventName);
+        });
+      } catch {
+        this.reportFailure(eventName);
+      }
     }
+  }
+
+  private static reportFailure(eventName: string): void {
+    console.error(`Domain event handler failed: ${eventName}`);
   }
 
   private static unmark(aggregate: AggregateRoot<unknown>): void {

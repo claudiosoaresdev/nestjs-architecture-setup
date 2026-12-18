@@ -61,6 +61,18 @@ describe('DomainEvents', () => {
     expect(callback).toHaveBeenCalledOnce();
   });
 
+  it('discards the pending events of an aggregate without dispatching them', () => {
+    const callback = vi.fn();
+    DomainEvents.register(callback, CustomAggregateCreated.name);
+
+    const aggregate = CustomAggregate.create();
+    DomainEvents.discardEventsForAggregate(aggregate.id);
+    DomainEvents.dispatchEventsForAggregate(aggregate.id);
+
+    expect(callback).not.toHaveBeenCalled();
+    expect(aggregate.domainEvents).toHaveLength(0);
+  });
+
   it('dispatches the events of every instance with the same id', () => {
     const callback = vi.fn();
     DomainEvents.register(callback, CustomAggregateCreated.name);
@@ -106,5 +118,47 @@ describe('DomainEvents', () => {
     expect(() =>
       DomainEvents.dispatchEventsForAggregate(aggregate.id),
     ).not.toThrow();
+  });
+
+  it('survives a handler that throws and still runs the next one', () => {
+    const consoleError = vi.spyOn(console, 'error').mockReturnValue();
+    const next = vi.fn();
+    DomainEvents.register(() => {
+      throw new Error('boom ana@example.com');
+    }, CustomAggregateCreated.name);
+    DomainEvents.register(next, CustomAggregateCreated.name);
+
+    const aggregate = CustomAggregate.create();
+
+    expect(() => {
+      DomainEvents.dispatchEventsForAggregate(aggregate.id);
+    }).not.toThrow();
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(consoleError).toHaveBeenCalledWith(
+      expect.stringContaining(CustomAggregateCreated.name),
+    );
+    // Só o nome do evento: nada do payload nem da mensagem do erro
+    expect(JSON.stringify(consoleError.mock.calls)).not.toContain('ana@');
+
+    consoleError.mockRestore();
+  });
+
+  it('catches a handler that rejects instead of leaving it unhandled', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockReturnValue();
+    DomainEvents.register(
+      () => Promise.reject(new Error('async boom')),
+      CustomAggregateCreated.name,
+    );
+
+    const aggregate = CustomAggregate.create();
+    DomainEvents.dispatchEventsForAggregate(aggregate.id);
+
+    await vi.waitFor(() => {
+      expect(consoleError).toHaveBeenCalledWith(
+        expect.stringContaining(CustomAggregateCreated.name),
+      );
+    });
+
+    consoleError.mockRestore();
   });
 });

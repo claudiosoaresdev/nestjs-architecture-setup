@@ -2,6 +2,7 @@ import { FakeEncrypter } from './cryptography/fake-encrypter.js';
 import { FakeHasher } from './cryptography/fake-hasher.js';
 import { FakeMailerRepository } from './mailer/fake-mailer-repository.js';
 import { InMemoryStorageRepository } from './storage/in-memory-storage-repository.js';
+import { InMemoryUnitOfWork } from './transactions/in-memory-unit-of-work.js';
 
 // Os dublês também têm contrato: um fake quebrado deixa todo use case verde.
 describe('test doubles', () => {
@@ -37,5 +38,11 @@ describe('test doubles', () => {
 
     await storage.delete('a.txt');
     expect(await storage.download('a.txt')).toBeNull();
+  });
+
+  it('InMemoryUnitOfWork runs the work and returns its result', async () => {
+    await expect(
+      new InMemoryUnitOfWork().run(() => Promise.resolve(42)),
+    ).resolves.toBe(42);
   });
 });
