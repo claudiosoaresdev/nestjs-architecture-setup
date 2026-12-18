@@ -27,4 +27,4 @@ Abra uma [issue](https://github.com/claudiosoaresdev/nestjs-architecture-setup/i
 
 ## Versionamento
 
-O projeto segue [SemVer](https://semver.org/lang/pt-BR/). A versão aparece em dois lugares e deve ser igual: o `metadata.version` do `SKILL.md` e a seção da versão no `CHANGELOG.md`. O `validate.mjs` confere os dois. Cada release ganha uma tag `vX.Y.Z` e uma release no GitHub.
+O projeto segue [SemVer](https://semver.org/lang/pt-BR/). A versão aparece em dois lugares e deve ser igual: o `metadata.version` do `SKILL.md` e a seção da versão no `CHANGELOG.md`. O `validate.mjs` confere os dois; durante a preparação de uma release, a versão nova do `SKILL.md` pode ficar acima da última lançada enquanto as entradas estiverem em `[Unreleased]`, até o corte da release. Cada release ganha uma tag `vX.Y.Z` e uma release no GitHub.

@@ -16,21 +16,23 @@ Use **depois** da `nestjs-setup`, num projeto novo e com o git limpo.
 
 ### Camada `core` (shared kernel, TypeScript puro)
 
-`either`, `entities` (Entity, AggregateRoot, ValueObject, UniqueEntityID, WatchedList), `errors`, `events` (barramento de domain events), `repositories` (paginação), `types` (`Optional`) e as **ports** de cache, criptografia, e-mail e storage — tudo com testes.
+`either`, `entities` (Entity, AggregateRoot, ValueObject, UniqueEntityID, WatchedList), `errors`, `events` (barramento de domain events), `repositories` (paginação), `types` (`Optional`) e as **ports** de cache, criptografia, e-mail, templates de e-mail, storage e **unit of work** (`UnitOfWork`) — tudo com testes.
 
 ### Camada `infrastructure` (adapters)
 
 | Módulo | O que faz |
 | --- | --- |
 | `env` | Schema Zod validado no boot; exige as chaves do provedor escolhido e recusa adapters de dev em produção |
-| `database` | Prisma 7 com driver adapter `pg`, client ESM em `src/generated` |
+| `database` | Prisma 7 com driver adapter `pg`, client ESM em `src/generated`; `PrismaUnitOfWork` com eventos de domínio só depois do commit |
 | `auth` | JWT RS256, guard global fechado, `@Public()`, `@CurrentUser()` |
 | `cryptography` | `HashGenerator`/`HashComparer` e `Encrypter` |
 | `cache` | `CacheRepository` |
-| `mailer` | `MailerRepository` |
+| `mailer` | `MailerRepository` e `TemplateRenderer` (Handlebars, trio `.hbs` por e-mail) |
 | `storage` | `StorageRepository` com guarda contra path traversal |
 | `events` | Registro dos subscribers de domain events |
-| `http` | `ZodValidationPipe` e `GET /health` |
+| `http` | Envelope de erro único (`HttpExceptionFilter` global, `toHttpException`), `ZodValidationPipe` e `GET /health` |
+
+Padrões de identidade provados numa API real que a skill deliberadamente **não** gera (token de uso único, trava de linha, endereço lápide, "não fui eu") estão descritos em [`references/iam-reference.md`](skills/nestjs-architecture-setup/references/iam-reference.md).
 
 ### Strategies
 
@@ -59,7 +61,7 @@ bash skills/nestjs-architecture-setup/scripts/apply.sh ../minha-api [minha-api]
 ```
 
 1. Abre `feature/architecture-setup` com `git flow`, se o repositório usa gitflow.
-2. Copia `templates/overlay/` e funde `package.json`, `tsconfig.json` e `.gitignore`.
+2. Copia `templates/overlay/` e funde `package.json`, `tsconfig.json`, `nest-cli.json` e `.gitignore`.
 3. Instala as dependências, gera o Prisma Client e o par RS256.
 4. Troca portas ocupadas por livres no `.env`.
 5. Sobe o docker-compose, cria a migration `init` e roda o seed.

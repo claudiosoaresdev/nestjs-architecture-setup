@@ -22,6 +22,19 @@ function frontmatter(text) {
   return data;
 }
 
+const semver = (v) => v.split(".").map(Number);
+function newer(a, b) {
+  const [x, y] = [semver(a), semver(b)];
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
+  return false;
+}
+
+function isPendingRelease(version) {
+  const released = [...changelog.matchAll(/^## \[(\d+\.\d+\.\d+)\]/gm)].map((m) => m[1]);
+  const unreleased = changelog.match(/^## \[Unreleased\]\n([\s\S]*?)(?=^## \[)/m)?.[1] ?? "";
+  return /^- /m.test(unreleased) && released.every((r) => newer(version, r));
+}
+
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name);
@@ -61,7 +74,10 @@ for (const name of skills) {
   if (!fm.version) fail(`${name}: falta metadata.version`);
   else {
     versions.push(fm.version);
-    if (!changelog.includes(`## [${fm.version}]`)) fail(`${name}: CHANGELOG.md sem a versão ${fm.version}`);
+    // Versão já lançada tem seção própria. Versão acima da última lançada é a
+    // próxima release em preparo: vale enquanto o [Unreleased] tiver entradas.
+    if (!changelog.includes(`## [${fm.version}]`) && !isPendingRelease(fm.version))
+      fail(`${name}: CHANGELOG.md sem a versão ${fm.version} (nem entradas em [Unreleased] para ela)`);
   }
 
   const nested = walk(dir).filter((p) => p !== file && p.endsWith("/SKILL.md"));
