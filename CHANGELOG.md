@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-18
+
 ### Added
 
 - Port `UnitOfWork` (`src/core/transactions`) e `PrismaUnitOfWork`: transação interativa guardada num `AsyncLocalStorage` do `PrismaService`, com `prisma.client` (client da transação ou o normal), `runInTransaction` (aninhada reaproveita a externa) e `dispatchEventsAfterCommit` (eventos de domínio só depois do commit, descartados no rollback); `InMemoryUnitOfWork` para testes e e2e de commit, rollback, aninhamento e `$queryRaw`.
