@@ -1,9 +1,15 @@
+import { ConcurrentUpdateError } from './concurrent-update-error.js';
 import { NotAllowedError } from './not-allowed-error.js';
 import { ResourceNotFoundError } from './resource-not-found-error.js';
 import type { UseCaseError } from './use-case-error.js';
 
 describe.each([
   [NotAllowedError, 'NotAllowedError', 'Not allowed'],
+  [
+    ConcurrentUpdateError,
+    'ConcurrentUpdateError',
+    'The resource was changed by another request',
+  ],
   [ResourceNotFoundError, 'ResourceNotFoundError', 'Resource not found'],
 ])('%o', (ErrorClass, name, defaultMessage) => {
   it('is an Error usable as UseCaseError', () => {

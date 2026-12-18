@@ -35,6 +35,8 @@ function scrypt(
  * antigas. A comparação é em tempo constante.
  */
 export class ScryptHasher implements HashGenerator, HashComparer {
+  private dummyHash?: Promise<string>;
+
   constructor(
     private readonly params: { N: number; r: number; p: number } = {
       N: 16_384,
@@ -81,5 +83,11 @@ export class ScryptHasher implements HashGenerator, HashComparer {
     return (
       key.length === expectedKey.length && timingSafeEqual(key, expectedKey)
     );
+  }
+
+  async dummyCompare(plain: string): Promise<void> {
+    // Hash real gerado uma vez com os mesmos parâmetros: o compare custa igual.
+    this.dummyHash ??= this.hash('dummy-password-for-timing');
+    await this.compare(plain, await this.dummyHash);
   }
 }

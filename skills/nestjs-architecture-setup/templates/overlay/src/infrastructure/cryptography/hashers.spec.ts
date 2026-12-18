@@ -20,6 +20,10 @@ describe.each([
     expect(await hasher.compare('wrong', hash)).toBe(false);
   });
 
+  it('dummyCompare resolves without a result', async () => {
+    await expect(hasher.dummyCompare('x')).resolves.toBeUndefined();
+  });
+
   it('salts every hash', async () => {
     expect(await hasher.hash('same')).not.toBe(await hasher.hash('same'));
   });

@@ -15,6 +15,10 @@ describe('test doubles', () => {
     expect(await hasher.compare('y', hash)).toBe(false);
   });
 
+  it('FakeHasher dummyCompare resolves', async () => {
+    await expect(new FakeHasher().dummyCompare()).resolves.toBeUndefined();
+  });
+
   it('FakeEncrypter exposes the payload', async () => {
     expect(await new FakeEncrypter().encrypt({ sub: '1' })).toBe('{"sub":"1"}');
   });

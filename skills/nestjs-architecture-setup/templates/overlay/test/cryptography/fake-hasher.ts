@@ -10,4 +10,8 @@ export class FakeHasher implements HashGenerator, HashComparer {
   compare(plain: string, hash: string): Promise<boolean> {
     return Promise.resolve(plain.concat('-hashed') === hash);
   }
+
+  dummyCompare(): Promise<void> {
+    return Promise.resolve();
+  }
 }

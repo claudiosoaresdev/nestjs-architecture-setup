@@ -17,7 +17,11 @@ export interface TestApp {
  * Ethereal.
  */
 export async function createTestApp(
-  options: { controllers?: Type[] } = {},
+  options: {
+    controllers?: Type[];
+    /** Roda ANTES do `init()`: rotas registradas depois caem no 404 do Nest. */
+    configure?: (app: INestApplication) => void;
+  } = {},
 ): Promise<TestApp> {
   const mailer = new FakeMailerRepository();
 
@@ -30,6 +34,7 @@ export async function createTestApp(
     .compile();
 
   const app = moduleRef.createNestApplication();
+  options.configure?.(app);
   await app.init();
 
   return { app, mailer };
