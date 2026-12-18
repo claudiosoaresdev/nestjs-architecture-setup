@@ -22,6 +22,8 @@ npm run format:check
 [[ "$(git log --format=%s)" == *"feat: add clean architecture core and infrastructure"* ]]
 [ -z "$(git status --porcelain)" ] || { echo "árvore suja depois do apply" >&2; exit 1; }
 git ls-files --error-unmatch .env >/dev/null 2>&1 && { echo ".env não pode ser commitado" >&2; exit 1; }
+# o build leva os templates de e-mail (assets do nest-cli.json) para o dist
+[ -f dist/infrastructure/mailer/templates/layouts/base.html.hbs ] || { echo "templates .hbs fora do dist" >&2; exit 1; }
 # rodar de novo os e2e reusa o template (sem migrate/seed)
 npm run test:e2e
 # a arquitetura não pode ser aplicada duas vezes

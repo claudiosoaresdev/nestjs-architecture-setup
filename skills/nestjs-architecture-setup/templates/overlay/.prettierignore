@@ -7,3 +7,7 @@ test-results
 package-lock.json
 src/generated
 tmp
+
+# Templates de e-mail: o parser glimmer do Prettier reflui o texto (quebra os
+# .text.hbs e .subject.hbs, onde espaço e quebra de linha são conteúdo).
+src/infrastructure/mailer/templates

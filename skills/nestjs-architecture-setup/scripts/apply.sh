@@ -43,7 +43,7 @@ npm uninstall testcontainers @testcontainers/postgresql >/dev/null 2>&1 || true
 npm install --ignore-scripts \
   @nestjs/config@^12 @nestjs/jwt@^12 @nestjs/passport@^12 passport@^0.7 passport-jwt@^4 \
   @prisma/client@^7.10 @prisma/adapter-pg@^7.10 pg@^8 zod@^4 ioredis@^6 bcryptjs@^3 \
-  nodemailer@^10 resend@^6 @aws-sdk/client-s3@^3
+  nodemailer@^10 resend@^6 @aws-sdk/client-s3@^3 handlebars@^4.7
 npm install --ignore-scripts -D \
   prisma@^7.10 tsx@^4 dotenv@^18 unplugin-swc@^2 @swc/core@^1 \
   @types/passport-jwt@^4 @types/nodemailer @types/pg@^8

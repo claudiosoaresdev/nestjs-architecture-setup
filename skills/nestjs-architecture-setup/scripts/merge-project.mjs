@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Funde no projeto alvo o que não dá para copiar por cima: scripts do
-// package.json, paths do tsconfig e entradas do .gitignore. Idempotente.
+// package.json, paths do tsconfig, assets do nest-cli.json e entradas do
+// .gitignore. Idempotente.
 // Uso: node merge-project.mjs <pasta-do-projeto>
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -53,6 +54,24 @@ tsconfig.compilerOptions.paths = {
 };
 writeJson("tsconfig.json", tsconfig);
 
+// ── nest-cli.json ───────────────────────────────────────────────────────────
+// O `tsc` do `nest build` só emite .js: sem o asset, os templates de e-mail
+// (.hbs) não chegam ao `dist/` e o `TemplateRenderer` falha em produção.
+const nestCliPath = join(dir, "nest-cli.json");
+const nestCli = existsSync(nestCliPath)
+  ? readJson("nest-cli.json")
+  : { $schema: "https://json.schemastore.org/nest-cli", collection: "@nestjs/schematics", sourceRoot: "src" };
+nestCli.compilerOptions ??= {};
+const mailTemplates = "infrastructure/mailer/templates/**/*.hbs";
+const assets = nestCli.compilerOptions.assets ?? [];
+if (!assets.some((asset) => (typeof asset === "string" ? asset : asset.include) === mailTemplates)) {
+  assets.push(mailTemplates);
+}
+nestCli.compilerOptions.assets = assets;
+// Em `start:dev`, editar um .hbs copia de novo (o cache do renderer ainda pede restart)
+nestCli.compilerOptions.watchAssets ??= true;
+writeJson("nest-cli.json", nestCli);
+
 // ── .gitignore ──────────────────────────────────────────────────────────────
 const gitignorePath = join(dir, ".gitignore");
 let gitignore = existsSync(gitignorePath) ? readFileSync(gitignorePath, "utf8") : "";
@@ -69,4 +88,4 @@ for (const [entry, comment] of blocks) {
 }
 
 writeFileSync(gitignorePath, gitignore);
-console.log("ok: package.json, tsconfig.json e .gitignore atualizados");
+console.log("ok: package.json, tsconfig.json, nest-cli.json e .gitignore atualizados");
